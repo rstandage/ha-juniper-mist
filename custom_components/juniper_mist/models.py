@@ -199,6 +199,6 @@ def parse_sle(raw: list[dict[str, Any]], sle: str) -> dict[str, dict[str, float 
             if value is None:
                 metrics[key] = None
             elif isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1:
-                metrics[key] = round(value * 100, 1)
+                metrics[key] = round(float(value) * 100, 1)
         out[site_id] = metrics
     return out

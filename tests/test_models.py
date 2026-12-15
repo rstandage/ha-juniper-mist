@@ -156,6 +156,7 @@ def test_parse_sle_percent_null_and_unknown_key() -> None:
     sle = parse_sle(load_fixture("sle_wifi")["results"], "wifi")
     assert sle[S1]["successful-connect"] == 95.4
     assert sle[S1]["roaming"] == 100.0
+    assert isinstance(sle[S1]["roaming"], float)  # integer 1 from Mist still reads as 100.0
     assert sle[S1]["new-metric"] == 50.0
     assert "num_aps" not in sle[S1]
     assert "num_clients" not in sle[S1]
