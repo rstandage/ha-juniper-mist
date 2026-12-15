@@ -268,3 +268,34 @@ async def test_newer_sle_metric_names(
     assert red.attributes["friendly_name"] == "Test Site 1 Wi-Fi AP redundancy"
     sw = _state(hass, SITE_1, "sle_switch-health-v2")
     assert sw.attributes["friendly_name"] == "Test Site 1 Wired switch health"
+
+
+async def test_active_alerts_count_only_warn_and_critical(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    def _alarm(n: int, severity: str | None, group: str = "infrastructure") -> dict:
+        alarm = {
+            "id": f"00000000-0000-0000-0000-0000000002{n:02d}",
+            "site_id": SITE_1,
+            "group": group,
+            "type": f"alarm_{n}",
+            "timestamp": 1765700000 + n,
+        }
+        if severity is not None:
+            alarm["severity"] = severity
+        return alarm
+
+    extra = [
+        _alarm(1, "info"),  # e.g. device_restarted: not an alert
+        _alarm(2, None),  # no severity: not counted
+        _alarm(3, "warn"),
+        _alarm(4, "critical", group="security"),
+        _alarm(5, "info", group="marvis"),  # Marvis count is not filtered
+    ]
+    extra[4]["status"] = "open"
+    mock_client.search_alarms.return_value = all_alarms() + extra
+    await setup_integration(hass, config_entry)
+    state = _state(hass, SITE_1, "active_alerts")
+    assert state.state == "2"
+    assert [a["type"] for a in state.attributes["alerts"]] == ["alarm_4", "alarm_3"]
+    assert _state(hass, SITE_1, "marvis_actions").state == "2"  # fixture b1 + alarm_5

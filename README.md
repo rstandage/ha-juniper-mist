@@ -82,13 +82,16 @@ are rejected: the integration reads org-level endpoints.
 | SLE *other* | Any new SLE metric Mist adds appears automatically |
 | Wireless clients | Wireless clients connected to the site's APs right now |
 | Wired clients | Wired clients Mist saw in the last 10 minutes |
-| Active alerts | Active alarms other than Marvis actions (see below). The `alerts` attribute lists the newest 20 (type, severity, group, devices, timestamp). |
+| Active alerts | Active warning and critical alarms other than Marvis actions (see below). Info-level alarms, such as a device restart, aren't counted. The `alerts` attribute lists the newest 20 (type, severity, group, devices, timestamp). |
 | Marvis actions | Open Marvis actions. The `actions` attribute lists the newest 20. |
 
 **What counts as active.** Marvis actions carry their own status from Mist: one
-counts while it's open. Other alarms (infrastructure, security, certificate)
-count until Mist marks them resolved **or an admin acknowledges them** in the
-Mist portal. Acknowledging an alarm fires a `resolved` event.
+counts while it's open (not once it's resolved or validated). Other alarms
+(infrastructure, security, certificate) count when their severity is warning
+or critical, until Mist marks them resolved **or an admin acknowledges them** in
+the Mist portal. Acknowledging an alarm fires a `resolved` event. Many of these
+alarms never get resolved or acknowledged, so in practice they count for the
+7-day alarm window.
 
 ### One device per AP, switch and gateway
 

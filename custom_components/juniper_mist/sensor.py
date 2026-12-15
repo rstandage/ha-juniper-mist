@@ -32,6 +32,8 @@ from .entity import MistHardwareEntity, site_identifier
 from .models import SLE_METRICS, Alarm, MistDevice
 
 KNOWN_SLE_METRICS: frozenset[str] = frozenset(m for ms in SLE_METRICS.values() for m in ms)
+# Active alerts leave out info-level alarms (device restarts and the like).
+ALERT_SEVERITIES: frozenset[str] = frozenset({"warn", "critical"})
 
 PARALLEL_UPDATES = 0
 
@@ -211,7 +213,7 @@ def _alarm_attr(alarm: Alarm) -> dict[str, Any]:
 
 
 class MistAlarmCountSensor(MistSiteSensor[AlarmsCoordinator]):
-    """Open alarms at the site: Marvis actions, or every other group."""
+    """Open alarms at the site: Marvis actions, or warn/critical alarms of every other group."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     # The lists can run to a few KB; keep them out of the recorder.
@@ -230,6 +232,7 @@ class MistAlarmCountSensor(MistSiteSensor[AlarmsCoordinator]):
             if a.site_id == self._site_id
             and a.status == "open"
             and (a.group == "marvis") == self._marvis
+            and (self._marvis or a.severity in ALERT_SEVERITIES)
         ]
         return sorted(
             alarms,
