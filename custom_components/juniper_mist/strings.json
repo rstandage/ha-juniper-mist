@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Juniper Mist",
+        "description": "Read-only access to your Mist org. Create an org API token with the **Observer** role in the Mist portal (Organization > Settings > API Token).",
+        "data": {
+          "host": "Mist cloud",
+          "api_token": "API token"
+        },
+        "data_description": {
+          "host": "The Mist cloud your org lives in. The portal's address tells you which, e.g. manage.eu.mist.com is EMEA 01.",
+          "api_token": "An org API token with the Observer role. Tokens with more rights work, but this integration never needs them."
+        }
+      },
+      "org": {
+        "title": "Choose an organization",
+        "description": "This token can read more than one Mist organization. Pick the one to add.",
+        "data": {
+          "org_id": "Organization"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Mist token rejected",
+        "description": "Mist no longer accepts the API token for {org}. Paste a new org API token (Observer role).",
+        "data": {
+          "api_token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Mist rejected this API token.",
+      "cannot_connect": "Couldn't reach that Mist cloud. Check the endpoint and your connection.",
+      "no_org_access": "This token has no organization-level access. The integration needs an org token (or a user token with an org-level role).",
+      "wrong_org": "That token doesn't have access to this organization.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This Mist organization is already set up.",
+      "reauth_successful": "Token updated."
+    }
+  }
+}
