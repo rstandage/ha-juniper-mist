@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.const import CONF_API_TOKEN, CONF_HOST, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -58,7 +60,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MistConfigEntry) -> bool
         ir.async_delete_issue(hass, DOMAIN, write_issue)
 
     def _make(cls, key):
-        return cls(hass, entry, client, org_id, key, DEFAULT_INTERVALS[key])
+        seconds = entry.options.get(f"interval_{key}")
+        interval = timedelta(seconds=seconds) if seconds else DEFAULT_INTERVALS[key]
+        return cls(hass, entry, client, org_id, key, interval)
 
     data = MistRuntimeData(
         client=client,

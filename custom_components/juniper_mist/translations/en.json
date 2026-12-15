@@ -113,5 +113,20 @@
         "name": "WAN application health"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Poll intervals",
+        "description": "How often to ask Mist for each kind of data, in seconds (minimum 60). Shorter intervals use more of the token's 5,000 calls/hour.",
+        "data": {
+          "interval_sites": "Sites (names)",
+          "interval_devices": "Devices and their state",
+          "interval_alarms": "Alarms and Marvis actions",
+          "interval_wired": "Wired client counts",
+          "interval_sle": "SLEs"
+        }
+      }
+    }
   }
 }

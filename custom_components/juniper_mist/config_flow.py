@@ -7,10 +7,19 @@ from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
+from homeassistant.core import callback
 from homeassistant.const import CONF_API_TOKEN, CONF_HOST
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -21,7 +30,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import MistAuthError, MistClient, MistConnectionError, MistError, MistForbiddenError
-from .const import CONF_ORG_ID, DOMAIN, REGIONS
+from .const import CONF_ORG_ID, DEFAULT_INTERVALS, DOMAIN, MIN_INTERVAL, REGIONS
 from .models import OrgAccess, parse_org_access
 
 _LOGGER = logging.getLogger(__name__)
@@ -42,6 +51,11 @@ class JuniperMistConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Juniper Mist."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> JuniperMistOptionsFlow:
+        return JuniperMistOptionsFlow()
 
     def __init__(self) -> None:
         self._host: str | None = None
@@ -158,3 +172,39 @@ class JuniperMistConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"org": entry.title},
             errors=errors,
         )
+
+
+INTERVAL_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=MIN_INTERVAL.total_seconds(),
+        max=86400,
+        step=1,
+        unit_of_measurement="s",
+        mode=NumberSelectorMode.BOX,
+    )
+)
+
+
+class JuniperMistOptionsFlow(OptionsFlowWithReload):
+    """Per-data-set poll intervals, in seconds."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data={k: int(v) for k, v in user_input.items()})
+
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    f"interval_{key}",
+                    default=int(
+                        self.config_entry.options.get(
+                            f"interval_{key}", default.total_seconds()
+                        )
+                    ),
+                ): INTERVAL_SELECTOR
+                for key, default in DEFAULT_INTERVALS.items()
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)
