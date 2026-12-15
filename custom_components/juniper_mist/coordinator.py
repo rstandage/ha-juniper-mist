@@ -92,7 +92,6 @@ class MistCoordinator[T](DataUpdateCoordinator[T]):
                 translation_key="forbidden",
                 translation_placeholders={
                     "data_set": DATA_SET_LABELS.get(self.key, self.key),
-                    "org": self.config_entry.title,
                 },
             )
             raise UpdateFailed(f"Mist denied access to {self.key}") from err
@@ -113,7 +112,9 @@ class SitesCoordinator(MistCoordinator[dict[str, Site]]):
 
 class DevicesCoordinator(MistCoordinator[dict[str, MistDevice]]):
     async def _fetch(self) -> dict[str, MistDevice]:
-        return parse_devices(await self.client.get_device_stats(self.org_id))
+        stats = await self.client.get_device_stats(self.org_id)
+        inventory = await self.client.get_inventory(self.org_id)
+        return parse_devices(stats, inventory)
 
 
 class AlarmsCoordinator(MistCoordinator[dict[str, Alarm]]):

@@ -54,6 +54,7 @@ def mock_client() -> Generator[AsyncMock]:
         client.get_self.return_value = load_fixture("self_user")
         client.get_sites.return_value = load_fixture("sites")
         client.get_device_stats.return_value = all_devices()
+        client.get_inventory.return_value = load_fixture("inventory")
         client.search_alarms.return_value = all_alarms()
         client.count_wired_clients_by_site.return_value = load_fixture("wired_count")["results"]
 

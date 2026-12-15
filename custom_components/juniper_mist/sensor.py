@@ -57,6 +57,8 @@ HARDWARE_SENSORS: tuple[MistHardwareSensorDescription, ...] = (
         translation_key="last_seen",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
+        # Changes on every poll while a device is up; opt in if you want it.
+        entity_registry_enabled_default=False,
         value_fn=lambda d: d.last_seen,
         device_types=frozenset({"ap", "switch", "gateway"}),
     ),
@@ -96,7 +98,11 @@ async def async_setup_entry(
 
     @callback
     def _add_site_sensors() -> None:
-        new = [site_id for site_id in (data.sites.data or {}) if site_id not in known_sites]
+        sites = data.sites.data or {}
+        if data.sites.last_update_success:
+            # A removed site's device (and sensors) are gone; let it come back.
+            known_sites.intersection_update(sites)
+        new = [site_id for site_id in sites if site_id not in known_sites]
         if not new:
             return
         known_sites.update(new)
@@ -117,9 +123,13 @@ async def async_setup_entry(
 
     @callback
     def _add_sle_sensors() -> None:
+        sites = data.sites.data or {}
+        if data.sites.last_update_success:
+            known_sle.intersection_update({k for k in known_sle if k[0] in sites})
         new = [
             (site_id, metric)
             for site_id, metrics in (data.sle.data or {}).items()
+            if site_id in sites  # wait for the site device; it carries the name
             for metric in metrics
             if (site_id, metric) not in known_sle
         ]
@@ -132,6 +142,7 @@ async def async_setup_entry(
 
     _add_sle_sensors()
     entry.async_on_unload(data.sle.async_add_listener(_add_sle_sensors))
+    entry.async_on_unload(data.sites.async_add_listener(_add_sle_sensors))
 
 
 class MistHardwareSensor(MistHardwareEntity, SensorEntity):
@@ -202,6 +213,8 @@ class MistAlarmCountSensor(MistSiteSensor[AlarmsCoordinator]):
     """Open alarms at the site: Marvis actions, or every other group."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
+    # The lists can run to a few KB; keep them out of the recorder.
+    _unrecorded_attributes = frozenset({"alerts", "actions"})
 
     def __init__(self, coordinator: AlarmsCoordinator, org_id: str, site_id: str, key: str) -> None:
         super().__init__(coordinator, org_id, site_id, key)

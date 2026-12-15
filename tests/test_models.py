@@ -168,3 +168,37 @@ def test_parse_sle_percent_null_and_unknown_key() -> None:
 def test_parse_sle_wan() -> None:
     sle = parse_sle(load_fixture("sle_wan")["results"], "wan")
     assert sle == {S2: {"gateway-health": 100.0, "wan-link-health": 99.9, "application_health": 82.5}}
+
+
+def test_parse_alarms_acked_without_status_is_resolved() -> None:
+    alarms = parse_alarms(
+        [
+            {"id": "x1", "group": "infrastructure", "type": "device_down", "acked": True, "timestamp": 1},
+            {"id": "x2", "group": "infrastructure", "type": "device_down", "acked": False, "timestamp": 1},
+            {"id": "x3", "group": "marvis", "type": "bad_cable", "status": "open", "acked": True, "timestamp": 1},
+        ]
+    )
+    assert alarms["x1"].status == "resolved"
+    assert alarms["x2"].status == "open"
+    assert alarms["x3"].status == "open"  # an explicit status always wins
+
+
+def test_parse_devices_inventory_keeps_devices_missing_from_stats() -> None:
+    stats = [d for d in _all_devices() if d["mac"] != "aabbcc000004"]
+    devices = parse_devices(stats, load_fixture("inventory"))
+    ap2 = devices["aabbcc000004"]
+    assert ap2.name == "test-ap-2"
+    assert ap2.site_id == S2
+    assert ap2.connected is True  # from inventory
+    assert ap2.num_clients is None
+    assert ap2.last_seen is None
+    # stats still win where present
+    assert devices["aabbcc000001"].num_clients == 5
+    assert devices["aabbcc000001"].version == "0.14.29000"
+
+
+def test_parse_devices_inventory_drops_unassigned() -> None:
+    inventory = load_fixture("inventory") + [
+        {"mac": "aabbcc000009", "type": "ap", "model": "AP45", "site_id": None, "connected": False}
+    ]
+    assert "aabbcc000009" not in parse_devices([], inventory)

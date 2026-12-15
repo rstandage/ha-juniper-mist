@@ -112,6 +112,16 @@ class MistClient:
         """Return stats for every AP, switch and gateway in the org."""
         return await self._paged(f"/api/v1/orgs/{org_id}/stats/devices", {"type": "all"})
 
+    async def get_inventory(self, org_id: str) -> list[dict[str, Any]]:
+        """Return every AP, switch and gateway assigned to a site in the org.
+
+        Inventory is the authority on which devices exist; stats only cover
+        devices Mist has heard from recently.
+        """
+        return await self._paged(
+            f"/api/v1/orgs/{org_id}/inventory", {"type": "ap,switch,gateway"}
+        )
+
     async def search_alarms(self, org_id: str) -> list[dict[str, Any]]:
         """Return all alarms from the last 7 days, following `next` links."""
         body = await self._get(

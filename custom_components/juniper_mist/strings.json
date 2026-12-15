@@ -42,12 +42,12 @@
   },
   "issues": {
     "forbidden": {
-      "title": "Mist won't share {data_set} for {org}",
-      "description": "Mist answered \"forbidden\" when Home Assistant asked for {data_set} in {org}. Those sensors stay unavailable until it's allowed. Usually the org lacks the subscription for this data (for example, no wired or WAN assurance), or the API token's role can't read it. Everything else keeps working. This notice clears itself once Mist returns the data."
+      "title": "Mist won't share {data_set}",
+      "description": "Mist answered \"forbidden\" when Home Assistant asked this organization for {data_set}. Those sensors stay unavailable until it's allowed. Usually the org lacks the subscription for this data (for example, no wired or WAN assurance), or the API token's role can't read it. Everything else keeps working. This notice clears itself once Mist returns the data."
     },
     "token_has_write_access": {
-      "title": "Mist token for {org} can change your network",
-      "description": "The API token used for {org} has the **{role}** role. This integration only ever reads from Mist, so it doesn't need that. To limit the damage if the token leaks, create an org API token with the **Observer** role and re-add the integration with it. Everything works as it is; this is a recommendation."
+      "title": "Your Mist API token can change your network",
+      "description": "The API token this integration uses has the **{role}** role. The integration only ever reads from Mist, so it doesn't need that. To limit the damage if the token leaks, create an org API token with the **Observer** role, delete this Juniper Mist entry, and add the integration again with the new token. Everything works as it is; this is a recommendation."
     }
   },
   "entity": {

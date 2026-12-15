@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+
+import pytest
 from unittest.mock import AsyncMock
 
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -62,10 +64,29 @@ async def test_connectivity_states(
     assert hass.states.get(ap).attributes["device_class"] == "connectivity"
 
 
+async def _enable_last_seen(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    ent_reg = er.async_get(hass)
+    for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id):
+        if e.unique_id.endswith("_last_seen"):
+            ent_reg.async_update_entity(e.entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_last_seen_disabled_by_default(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    await setup_integration(hass, config_entry)
+    entry = er.async_get(hass).async_get(_entity_id(hass, "sensor", "aabbcc000001_last_seen"))
+    assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert entry.entity_category == "diagnostic"
+
+
 async def test_ap_clients_and_last_seen(
     hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
 ) -> None:
     await setup_integration(hass, config_entry)
+    await _enable_last_seen(hass, config_entry)
     clients = hass.states.get(_entity_id(hass, "sensor", "aabbcc000001_clients"))
     assert clients.state == "5"
     assert clients.attributes["state_class"] == "measurement"
@@ -78,6 +99,7 @@ async def test_missing_fields_are_unknown(
     hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
 ) -> None:
     await setup_integration(hass, config_entry)
+    await _enable_last_seen(hass, config_entry)
     assert hass.states.get(_entity_id(hass, "sensor", "aabbcc000004_last_seen")).state == STATE_UNKNOWN
     assert hass.states.get(_entity_id(hass, "sensor", "aabbcc000004_clients")).state == STATE_UNKNOWN
 
@@ -126,6 +148,9 @@ async def test_removed_device_removed_from_registry(
     assert _hw(hass, "aabbcc000001") is not None
     mock_client.get_device_stats.return_value = [
         d for d in all_devices() if d["mac"] != "aabbcc000001"
+    ]
+    mock_client.get_inventory.return_value = [
+        d for d in load_fixture("inventory") if d["mac"] != "aabbcc000001"
     ]
 
     await config_entry.runtime_data.devices.async_refresh()
@@ -195,3 +220,55 @@ async def test_removed_site_device_removed(
 
     assert _site(hass, SITE_2) is None
     assert _site(hass, SITE_1) is not None
+
+
+async def test_device_missing_from_stats_but_in_inventory_is_kept(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    await setup_integration(hass, config_entry)
+    inventory = load_fixture("inventory")
+    inventory[2]["connected"] = False
+    mock_client.get_device_stats.return_value = [
+        d for d in all_devices() if d["mac"] != "aabbcc000003"
+    ]
+    mock_client.get_inventory.return_value = inventory
+
+    await config_entry.runtime_data.devices.async_refresh()
+    await hass.async_block_till_done()
+
+    assert _hw(hass, "aabbcc000003") is not None
+    gw = _entity_id(hass, "binary_sensor", "aabbcc000003_connectivity")
+    assert hass.states.get(gw).state == STATE_OFF
+
+
+async def test_device_returning_after_removal_is_re_added(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    await setup_integration(hass, config_entry)
+    devices = config_entry.runtime_data.devices
+    mock_client.get_device_stats.return_value = [
+        d for d in all_devices() if d["mac"] != "aabbcc000001"
+    ]
+    mock_client.get_inventory.return_value = load_fixture("inventory")[1:]
+    await devices.async_refresh()
+    await hass.async_block_till_done()
+    assert _hw(hass, "aabbcc000001") is None
+
+    mock_client.get_device_stats.return_value = all_devices()
+    mock_client.get_inventory.return_value = load_fixture("inventory")
+    await devices.async_refresh()
+    await hass.async_block_till_done()
+    ap = _entity_id(hass, "binary_sensor", "aabbcc000001_connectivity")
+    assert ap is not None
+    assert hass.states.get(ap).state == STATE_ON
+
+
+async def test_no_via_device_deprecation_warning(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    await setup_integration(hass, config_entry)
+    assert "via_device" not in caplog.text
+    assert _hw(hass, "aabbcc000001").via_device_id == _site(hass, SITE_1).id

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import (
     CONNECTION_NETWORK_MAC,
     DeviceEntryType,
@@ -20,9 +21,8 @@ def site_identifier(site_id: str) -> tuple[str, str]:
     return (DOMAIN, f"site_{site_id}")
 
 
-def site_device_info(org_id: str, site: Site) -> DeviceInfo:
+def site_device_info(site: Site) -> DeviceInfo:
     """The HA device that stands for one Mist site."""
-    del org_id  # sites are globally unique ids; kept in the signature for callers
     return DeviceInfo(
         identifiers={site_identifier(site.id)},
         name=site.name,
@@ -32,8 +32,8 @@ def site_device_info(org_id: str, site: Site) -> DeviceInfo:
     )
 
 
-def hardware_device_info(dev: MistDevice) -> DeviceInfo:
-    """The HA device for an AP, switch or gateway."""
+def hardware_device_info(dev: MistDevice, via_device_id: str | None = None) -> DeviceInfo:
+    """The HA device for an AP, switch or gateway, linked to its site's device."""
     info = DeviceInfo(
         identifiers={(DOMAIN, dev.mac)},
         connections={(CONNECTION_NETWORK_MAC, format_mac(dev.mac))},
@@ -43,8 +43,8 @@ def hardware_device_info(dev: MistDevice) -> DeviceInfo:
         sw_version=dev.version,
         serial_number=dev.serial,
     )
-    if dev.site_id:
-        info["via_device"] = site_identifier(dev.site_id)
+    if via_device_id:
+        info["via_device_id"] = via_device_id
     return info
 
 
@@ -60,7 +60,14 @@ class MistHardwareEntity(CoordinatorEntity[DevicesCoordinator]):
         self.entity_description = description
         self._mac = mac
         self._attr_unique_id = f"{mac}_{description.key}"
-        self._attr_device_info = hardware_device_info(coordinator.data[mac])
+        dev = coordinator.data[mac]
+        via = None
+        if dev.site_id:
+            site_device = dr.async_get(coordinator.hass).async_get_device_by_identifier(
+                site_identifier(dev.site_id), coordinator.config_entry.entry_id
+            )
+            via = site_device.id if site_device else None
+        self._attr_device_info = hardware_device_info(dev, via)
 
     @property
     def device(self) -> MistDevice | None:

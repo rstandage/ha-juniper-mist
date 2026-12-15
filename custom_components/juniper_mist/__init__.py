@@ -10,7 +10,6 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .devices import async_sync_hardware, async_sync_sites
 from .api import MistAuthError, MistClient, MistError, MistForbiddenError
 from .const import CONF_ORG_ID, DEFAULT_INTERVALS, DOMAIN
 from .coordinator import (
@@ -22,6 +21,7 @@ from .coordinator import (
     SleCoordinator,
     WiredClientsCoordinator,
 )
+from .devices import async_sync_hardware, async_sync_sites
 from .models import is_write_capable, parse_org_access
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
@@ -54,7 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MistConfigEntry) -> bool
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
             translation_key="token_has_write_access",
-            translation_placeholders={"org": entry.title, "role": access.role},
+            translation_placeholders={"role": access.role},
         )
     else:
         ir.async_delete_issue(hass, DOMAIN, write_issue)

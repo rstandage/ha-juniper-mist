@@ -26,7 +26,7 @@ def async_sync_sites(hass: HomeAssistant, entry: MistConfigEntry) -> None:
     for site in coordinator.data.values():
         registry.async_get_or_create(
             config_entry_id=entry.entry_id,
-            **site_device_info(entry.runtime_data.org_id, site),
+            **site_device_info(site),
         )
     wanted = {site_identifier(site_id) for site_id in coordinator.data}
     for device in dr.async_entries_for_config_entry(registry, entry.entry_id):

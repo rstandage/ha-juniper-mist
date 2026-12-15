@@ -180,3 +180,63 @@ async def test_alerts_unavailable_when_alarms_fail_at_setup(
     await setup_integration(hass, config_entry)
     assert _state(hass, SITE_1, "active_alerts").state == STATE_UNAVAILABLE
     assert _state(hass, SITE_1, "marvis_actions").state == STATE_UNAVAILABLE
+
+
+async def test_acked_infrastructure_alarm_not_active(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    alarms = all_alarms()
+    for a in alarms:
+        if a["id"].endswith("b5"):
+            a["acked"] = True
+    mock_client.search_alarms.return_value = alarms
+    await setup_integration(hass, config_entry)
+    assert _state(hass, SITE_2, "active_alerts").state == "1"
+
+
+def test_alarm_lists_are_not_recorded() -> None:
+    from custom_components.juniper_mist.sensor import MistAlarmCountSensor
+
+    assert {"alerts", "actions"} <= MistAlarmCountSensor._unrecorded_attributes
+
+
+async def test_sle_for_unknown_site_waits_for_site(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    wifi = load_fixture("sle_wifi")["results"]
+    wifi.append({"site_id": SITE_3, "coverage": 0.9})
+
+    async def _sle(org_id: str, sle: str) -> list[dict]:
+        return wifi if sle == "wifi" else load_fixture(f"sle_{sle}")["results"]
+
+    mock_client.get_sites_sle.side_effect = _sle
+    await setup_integration(hass, config_entry)
+    assert _state(hass, SITE_3, "sle_coverage") is None
+
+    sites = load_fixture("sites")
+    sites.append({"id": SITE_3, "name": "New Site"})
+    mock_client.get_sites.return_value = sites
+    await config_entry.runtime_data.sites.async_refresh()
+    await hass.async_block_till_done()
+
+    state = _state(hass, SITE_3, "sle_coverage")
+    assert state.state == "90.0"
+    assert state.attributes["friendly_name"] == "New Site Wi-Fi coverage"
+
+
+async def test_site_returning_gets_its_sensors_back(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    await setup_integration(hass, config_entry)
+    sites = config_entry.runtime_data.sites
+    mock_client.get_sites.return_value = load_fixture("sites")[:1]
+    await sites.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, SITE_2, "wired_clients") is None
+
+    mock_client.get_sites.return_value = load_fixture("sites")
+    await sites.async_refresh()
+    await config_entry.runtime_data.sle.async_refresh()
+    await hass.async_block_till_done()
+    assert _state(hass, SITE_2, "wired_clients").state == "0"
+    assert _state(hass, SITE_2, "sle_time-to-connect") is not None

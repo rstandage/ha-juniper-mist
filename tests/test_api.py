@@ -195,3 +195,16 @@ def test_error_messages_mask_ids() -> None:
         err = MistClient.error_for_status(status, path)
         assert "00000000-0000" not in str(err)
         assert "/api/v1/orgs/<id>/stats/devices" in str(err)
+
+
+async def test_inventory_query_and_paging(
+    client: MistClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(
+        f"{BASE}/api/v1/orgs/{ORG}/inventory?type=ap,switch,gateway&limit=100&page=1",
+        json=load_fixture("inventory"),
+    )
+    devices = await client.get_inventory(ORG)
+    assert len(devices) == 4
+    method, url, _data, _headers = aioclient_mock.mock_calls[0]
+    assert url.query["type"] == "ap,switch,gateway"

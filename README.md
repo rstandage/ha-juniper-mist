@@ -75,8 +75,13 @@ are rejected: the integration reads org-level endpoints.
 | SLE *other* | Any new SLE metric Mist adds appears automatically |
 | Wireless clients | Sum of the site's APs' current client counts |
 | Wired clients | Wired clients Mist saw in the last 10 minutes |
-| Active alerts | Open alarms other than Marvis actions. The `alerts` attribute lists the newest 20 (type, severity, group, devices, timestamp). |
+| Active alerts | Active alarms other than Marvis actions (see below). The `alerts` attribute lists the newest 20 (type, severity, group, devices, timestamp). |
 | Marvis actions | Open Marvis actions. The `actions` attribute lists the newest 20. |
+
+**What counts as active.** Marvis actions carry their own status from Mist: one
+counts while it's open. Other alarms (infrastructure, security, certificate)
+count until Mist marks them resolved **or an admin acknowledges them** in the
+Mist portal. Acknowledging an alarm fires a `resolved` event.
 
 ### One device per AP, switch and gateway
 
@@ -86,10 +91,13 @@ Linked to its site. Model, firmware, serial number and MAC are on the device pag
 |---|---|
 | Connectivity | On when Mist reports the device connected |
 | Clients | APs only: clients on the AP now |
-| Last seen | Diagnostic |
+| Last seen | Diagnostic; disabled by default because it changes on every poll |
 
-Devices added to Mist appear automatically; devices removed from Mist are
-removed from Home Assistant; a device moved to another site follows it.
+Every device assigned to a site in your Mist inventory appears, including ones
+that have been offline for days (shown disconnected). Devices added to Mist
+appear automatically; devices removed from the inventory or unassigned from
+their site are removed from Home Assistant; a device moved to another site
+follows it.
 
 ### Events
 
@@ -134,13 +142,13 @@ SLE query never makes your APs show unavailable):
 
 | Data | Default | Calls/hour |
 |---|---|---|
-| Devices and their state (and per-AP client counts) | 90 s | 40 |
+| Devices and their state (stats + inventory, and per-AP client counts) | 90 s | 80 |
 | Alarms and Marvis actions | 90 s | 40 |
 | Wired client counts | 5 min | 12 |
 | SLEs (Wi-Fi, wired, WAN) | 15 min | 12 |
 | Site names | 60 min | 1 |
 
-That's about 105 calls an hour, plus an extra call per 100 devices or alarms.
+That's about 145 calls an hour, plus an extra call per 100 devices or alarms.
 Mist allows 5,000 per token per hour. Change any interval (minimum 60 s) under
 the integration's **Configure** button.
 
@@ -152,7 +160,11 @@ the integration's **Configure** button.
 - **Wired clients** are those seen in the last 10 minutes, not a live
   connection table.
 - **Alarm window:** alarms raised in the last 7 days are considered. An alarm
-  older than that drops out of the count without a "resolved" event.
+  raised earlier than that, including a Marvis action that's still open,
+  drops out of the counts without a "resolved" event.
+- **Org-wide alarms** that belong to no site (for example certificate expiry)
+  appear in no site's count. They still fire `juniper_mist_alarm` events, with
+  `site_id` and `site_name` empty.
 - **MSP-level access** isn't supported; add each org separately.
 - **Mist Edge and other device types** aren't exposed yet; only APs, switches
   and gateways.

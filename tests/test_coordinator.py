@@ -203,3 +203,19 @@ async def test_read_token_has_no_write_access_issue(
 ) -> None:
     await setup_integration(hass, config_entry)
     assert _issue(hass, f"token_has_write_access_{config_entry.entry_id}") is None
+
+
+async def test_repair_issues_carry_no_org_name(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    mock_client.get_self.return_value = {
+        "privileges": [{"scope": "org", "org_id": ORG_ID, "name": "Test Org", "role": "admin"}]
+    }
+    mock_client.search_alarms.side_effect = MistForbiddenError("no")
+    await setup_integration(hass, config_entry)
+    issues = [
+        i for (domain, _), i in ir.async_get(hass).issues.items() if domain == DOMAIN
+    ]
+    assert len(issues) == 2
+    for issue in issues:
+        assert "Test Org" not in str(issue.to_json())

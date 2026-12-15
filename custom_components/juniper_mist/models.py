@@ -116,9 +116,37 @@ def parse_sites(raw: list[dict[str, Any]]) -> dict[str, Site]:
     }
 
 
-def parse_devices(raw: list[dict[str, Any]]) -> dict[str, MistDevice]:
-    """Index APs, switches and gateways by MAC; skip every other device type."""
+def _from_inventory(d: dict[str, Any]) -> MistDevice | None:
+    if d.get("type") not in DEVICE_TYPES or not d.get("mac") or not d.get("site_id"):
+        return None
+    return MistDevice(
+        id=d.get("id"),
+        mac=d["mac"],
+        name=d.get("name") or d.get("hostname") or d["mac"],
+        type=d["type"],
+        model=d.get("model"),
+        serial=d.get("serial"),
+        version=None,
+        site_id=d["site_id"],
+        connected=bool(d.get("connected")),
+        num_clients=None,
+        last_seen=None,
+    )
+
+
+def parse_devices(
+    raw: list[dict[str, Any]], inventory: list[dict[str, Any]] | None = None
+) -> dict[str, MistDevice]:
+    """Index APs, switches and gateways by MAC; skip every other device type.
+
+    `inventory` (devices assigned to a site) decides which devices exist, so a
+    device Mist hasn't heard from in a while stays, shown disconnected. Stats
+    fill in live detail wherever they have the device.
+    """
     devices: dict[str, MistDevice] = {}
+    for item in inventory or []:
+        if (dev := _from_inventory(item)) is not None:
+            devices[dev.mac] = dev
     for d in raw:
         dtype = d.get("type")
         mac = d.get("mac")
@@ -149,7 +177,9 @@ def parse_alarms(raw: list[dict[str, Any]]) -> dict[str, Alarm]:
             continue
         status = a.get("status")
         if status not in ("open", "resolved"):
-            status = "resolved" if a.get("resolved_time") else "open"
+            # Only Marvis actions carry an explicit status. For other groups an
+            # alarm stops being active once Mist resolves it or an admin acks it.
+            status = "resolved" if a.get("resolved_time") or a.get("acked") else "open"
         devices: list[str] = []
         for key in ("aps", "switches", "gateways", "hostnames"):
             for item in a.get(key) or []:

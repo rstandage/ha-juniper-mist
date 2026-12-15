@@ -1,0 +1,6 @@
+[
+  {"id": "00000000-0000-0000-0000-0000000000a1", "mac": "aabbcc000001", "name": "test-ap-1", "type": "ap", "model": "AP45", "serial": "TEST-SERIAL-01", "site_id": "00000000-0000-0000-0000-000000000011", "org_id": "00000000-0000-0000-0000-000000000001", "connected": true},
+  {"id": "00000000-0000-0000-0000-0000000000a2", "mac": "aabbcc000002", "name": "test-switch-1", "type": "switch", "model": "EX2300-C-12P", "serial": "TEST-SERIAL-02", "site_id": "00000000-0000-0000-0000-000000000011", "org_id": "00000000-0000-0000-0000-000000000001", "connected": true},
+  {"id": "00000000-0000-0000-0000-0000000000a3", "mac": "aabbcc000003", "name": "test-gateway-1", "type": "gateway", "model": "SRX300", "serial": "TEST-SERIAL-03", "site_id": "00000000-0000-0000-0000-000000000012", "org_id": "00000000-0000-0000-0000-000000000001", "connected": false},
+  {"id": "00000000-0000-0000-0000-0000000000a4", "mac": "aabbcc000004", "name": "test-ap-2", "type": "ap", "model": "AP34", "serial": "TEST-SERIAL-04", "site_id": "00000000-0000-0000-0000-000000000012", "org_id": "00000000-0000-0000-0000-000000000001", "connected": true}
+]
