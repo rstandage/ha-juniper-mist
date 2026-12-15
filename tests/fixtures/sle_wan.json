@@ -1,0 +1,6 @@
+{
+  "start": 1765791400, "end": 1765795000, "interval": 3600, "limit": 100, "page": 1, "total": 1,
+  "results": [
+    {"site_id": "00000000-0000-0000-0000-000000000012", "num_gateways": 1, "num_clients": 65, "gateway-health": 1, "wan-link-health": 0.9988471089272484, "application_health": 0.8250000047942866}
+  ]
+}

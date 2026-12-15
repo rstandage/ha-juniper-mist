@@ -1,0 +1,6 @@
+{
+  "start": 1765791400, "end": 1765795000, "interval": 3600, "limit": 100, "page": 1, "total": 1,
+  "results": [
+    {"site_id": "00000000-0000-0000-0000-000000000011", "num_switches": 1, "num_clients": 6, "switch-health": 1, "switch-throughput": 0.98, "switch-bandwidth": 0.9669529756744796}
+  ]
+}

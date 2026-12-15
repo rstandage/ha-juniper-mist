@@ -1,0 +1,7 @@
+{
+  "start": 1765190000, "end": 1765795000, "limit": 100, "total": 5,
+  "results": [
+    {"id": "00000000-0000-0000-0000-0000000000b4", "org_id": "00000000-0000-0000-0000-000000000001", "site_id": "00000000-0000-0000-0000-000000000011", "group": "marvis", "type": "missing_vlan", "severity": "warn", "resolved_time": 1765650000, "timestamp": 1765600000, "count": 1, "switches": ["aabbcc000002"], "hostnames": ["test-switch-1", "aabbcc000002"]},
+    {"id": "00000000-0000-0000-0000-0000000000b5", "org_id": "00000000-0000-0000-0000-000000000001", "site_id": "00000000-0000-0000-0000-000000000012", "group": "infrastructure", "type": "switch_offline", "severity": "info", "timestamp": 1765500000, "count": 1}
+  ]
+}
