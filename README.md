@@ -18,11 +18,18 @@ an **Observer** (read-only) API token.
 
 ## Installation
 
-### HACS (recommended)
+### Marketplace (recommended)
 
-1. In HACS, open the menu → **Custom repositories**, add
-   `https://github.com/rstandage/ha-juniper-mist` with type **Integration**.
-2. Install **Juniper Mist** and restart Home Assistant.
+On Home Assistant 2026.11 or later, add the repository to the Marketplace
+(**Settings → Marketplace**) with this link:
+
+[![Open in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=rstandage&repository=ha-juniper-mist&category=integration)
+
+Install **Juniper Mist** and restart Home Assistant.
+
+On Home Assistant 2026.10, which predates the Marketplace, add
+`https://github.com/rstandage/ha-juniper-mist` to HACS as a custom repository
+of type **Integration** instead.
 
 ### Manual
 
@@ -191,7 +198,7 @@ the integration's **Configure** button.
 
 Go to **Settings → Devices & services → Juniper Mist**, open the menu on the
 org's entry and choose **Delete**. Then delete the API token in the Mist portal.
-If you installed through HACS, remove the repository there as well.
+If you installed through the Marketplace (or HACS), remove it there as well.
 
 ## License
 

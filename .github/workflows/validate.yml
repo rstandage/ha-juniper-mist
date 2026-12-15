@@ -12,6 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
+  # hacs/action is the validator the Home Assistant Marketplace catalog uses.
+  # The catalog rejects any ignored check: drop `ignore: brands` once
+  # brand/icon.png exists, before submitting to hacs/default.
   hacs:
     runs-on: ubuntu-latest
     steps:
