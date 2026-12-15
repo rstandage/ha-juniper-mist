@@ -49,5 +49,15 @@
       "title": "Mist token for {org} can change your network",
       "description": "The API token used for {org} has the **{role}** role. This integration only ever reads from Mist, so it doesn't need that. To limit the damage if the token leaks, create an org API token with the **Observer** role and re-add the integration with it. Everything works as it is; this is a recommendation."
     }
+  },
+  "entity": {
+    "sensor": {
+      "clients": {
+        "name": "Clients"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      }
+    }
   }
 }

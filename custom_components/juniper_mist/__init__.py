@@ -8,6 +8,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .devices import async_sync_hardware, async_sync_sites
 from .api import MistAuthError, MistClient, MistError, MistForbiddenError
 from .const import CONF_ORG_ID, DEFAULT_INTERVALS, DOMAIN
 from .coordinator import (
@@ -21,7 +22,7 @@ from .coordinator import (
 )
 from .models import is_write_capable, parse_org_access
 
-PLATFORMS: list[Platform] = []
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MistConfigEntry) -> bool:
@@ -79,6 +80,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: MistConfigEntry) -> bool
         await coordinator.async_refresh()
 
     entry.runtime_data = data
+
+    # Site devices must exist before hardware points at them via via_device.
+    async_sync_sites(hass, entry)
+    entry.async_on_unload(data.sites.async_add_listener(lambda: async_sync_sites(hass, entry)))
+    entry.async_on_unload(
+        data.devices.async_add_listener(lambda: async_sync_hardware(hass, entry))
+    )
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
