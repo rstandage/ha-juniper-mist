@@ -1,0 +1,9 @@
+{
+  "email": "user@example.com",
+  "first_name": "Test",
+  "last_name": "User",
+  "privileges": [
+    {"scope": "org", "org_id": "00000000-0000-0000-0000-000000000001", "name": "Test Org", "role": "read"},
+    {"scope": "site", "org_id": "00000000-0000-0000-0000-000000000002", "site_id": "00000000-0000-0000-0000-000000000099", "name": "Other Site", "role": "admin"}
+  ]
+}

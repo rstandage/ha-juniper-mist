@@ -1,0 +1,45 @@
+[
+  {
+    "id": "00000000-0000-0000-0000-0000000000a1",
+    "mac": "aabbcc000001",
+    "name": "test-ap-1",
+    "type": "ap",
+    "model": "AP45",
+    "serial": "TEST-SERIAL-01",
+    "version": "0.14.29000",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "org_id": "00000000-0000-0000-0000-000000000001",
+    "status": "connected",
+    "ip": "192.0.2.11",
+    "last_seen": 1765790000
+  },
+  {
+    "id": "00000000-0000-0000-0000-0000000000a2",
+    "mac": "aabbcc000002",
+    "name": "test-switch-1",
+    "hostname": "test-switch-1",
+    "type": "switch",
+    "model": "EX2300-C-12P",
+    "serial": "TEST-SERIAL-02",
+    "version": "23.4R2-S4.11",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "org_id": "00000000-0000-0000-0000-000000000001",
+    "status": "connected",
+    "ip": "192.0.2.12",
+    "last_seen": 1765790005
+  },
+  {
+    "id": "00000000-0000-0000-0000-0000000000a3",
+    "mac": "aabbcc000003",
+    "name": "test-gateway-1",
+    "type": "gateway",
+    "model": "SRX300",
+    "serial": "TEST-SERIAL-03",
+    "version": "23.4R2.13",
+    "site_id": "00000000-0000-0000-0000-000000000012",
+    "org_id": "00000000-0000-0000-0000-000000000001",
+    "status": "disconnected",
+    "ip": "192.0.2.13",
+    "last_seen": 1765780000
+  }
+]

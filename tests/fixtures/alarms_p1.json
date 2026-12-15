@@ -1,0 +1,9 @@
+{
+  "start": 1765190000, "end": 1765795000, "limit": 100, "total": 5,
+  "next": "/api/v1/orgs/00000000-0000-0000-0000-000000000001/alarms/search?duration=7d&limit=100&search_after=%5B1765700000%5D",
+  "results": [
+    {"id": "00000000-0000-0000-0000-0000000000b1", "org_id": "00000000-0000-0000-0000-000000000001", "site_id": "00000000-0000-0000-0000-000000000011", "group": "marvis", "type": "bad_cable", "severity": "warn", "status": "open", "timestamp": 1765780000, "last_seen": 1765790000, "count": 3, "switches": ["aabbcc000002"]},
+    {"id": "00000000-0000-0000-0000-0000000000b2", "org_id": "00000000-0000-0000-0000-000000000001", "site_id": "00000000-0000-0000-0000-000000000012", "group": "infrastructure", "type": "device_down", "severity": "critical", "status": "open", "timestamp": 1765785000, "last_seen": 1765785000, "count": 1, "gateways": ["aabbcc000003"]},
+    {"id": "00000000-0000-0000-0000-0000000000b3", "org_id": "00000000-0000-0000-0000-000000000001", "site_id": "00000000-0000-0000-0000-000000000011", "group": "security", "type": "rogue_ap_detected", "severity": "warn", "status": "resolved", "resolved_time": 1765760000, "timestamp": 1765700000, "count": 1, "aps": ["aabbcc000001"]}
+  ]
+}

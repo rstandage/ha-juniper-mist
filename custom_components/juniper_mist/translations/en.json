@@ -1,0 +1,138 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Juniper Mist",
+        "description": "Read-only access to your Mist org. Create an org API token with the **Observer** role in the Mist portal (Organization > Settings > API Token).",
+        "data": {
+          "host": "Mist cloud",
+          "api_token": "API token"
+        },
+        "data_description": {
+          "host": "The Mist cloud your org lives in. The portal's address tells you which, e.g. manage.eu.mist.com is EMEA 01.",
+          "api_token": "An org API token with the Observer role. Tokens with more rights work, but this integration never needs them."
+        }
+      },
+      "org": {
+        "title": "Choose an organization",
+        "description": "This token can read more than one Mist organization. Pick the one to add.",
+        "data": {
+          "org_id": "Organization"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Mist token rejected",
+        "description": "Mist no longer accepts the API token for {org}. Paste a new org API token (Observer role).",
+        "data": {
+          "api_token": "API token"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Mist rejected this API token.",
+      "cannot_connect": "Couldn't reach that Mist cloud. Check the endpoint and your connection.",
+      "no_org_access": "This token has no organization-level access. The integration needs an org token (or a user token with an org-level role).",
+      "wrong_org": "That token doesn't have access to this organization.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This Mist organization is already set up.",
+      "reauth_successful": "Token updated."
+    }
+  },
+  "issues": {
+    "forbidden": {
+      "title": "Mist won't share {data_set}",
+      "description": "Mist answered \"forbidden\" when Home Assistant asked this organization for {data_set}. Those sensors stay unavailable until it's allowed. Usually the org lacks the subscription for this data (for example, no wired or WAN assurance), or the API token's role can't read it. Everything else keeps working. This notice clears itself once Mist returns the data."
+    },
+    "token_has_write_access": {
+      "title": "Your Mist API token can change your network",
+      "description": "The API token this integration uses has the **{role}** role. The integration only ever reads from Mist, so it doesn't need that. To limit the damage if the token leaks, create an org API token with the **Observer** role, delete this Juniper Mist entry, and add the integration again with the new token. Everything works as it is; this is a recommendation."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "clients": {
+        "name": "Clients"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      },
+      "wireless_clients": {
+        "name": "Wireless clients"
+      },
+      "wired_clients": {
+        "name": "Wired clients"
+      },
+      "active_alerts": {
+        "name": "Active alerts"
+      },
+      "marvis_actions": {
+        "name": "Marvis actions"
+      },
+      "sle_time_to_connect": {
+        "name": "Wi-Fi time to connect"
+      },
+      "sle_successful_connect": {
+        "name": "Wi-Fi successful connects"
+      },
+      "sle_coverage": {
+        "name": "Wi-Fi coverage"
+      },
+      "sle_roaming": {
+        "name": "Wi-Fi roaming"
+      },
+      "sle_throughput": {
+        "name": "Wi-Fi throughput"
+      },
+      "sle_capacity": {
+        "name": "Wi-Fi capacity"
+      },
+      "sle_ap_health": {
+        "name": "Wi-Fi AP health"
+      },
+      "sle_ap_availability": {
+        "name": "Wi-Fi AP availability"
+      },
+      "sle_ap_redundancy": {
+        "name": "Wi-Fi AP redundancy"
+      },
+      "sle_switch_health": {
+        "name": "Wired switch health"
+      },
+      "sle_switch_health_v2": {
+        "name": "Wired switch health"
+      },
+      "sle_switch_throughput": {
+        "name": "Wired switch throughput"
+      },
+      "sle_switch_bandwidth": {
+        "name": "Wired switch bandwidth"
+      },
+      "sle_gateway_health": {
+        "name": "WAN gateway health"
+      },
+      "sle_wan_link_health": {
+        "name": "WAN link health"
+      },
+      "sle_application_health": {
+        "name": "WAN application health"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Poll intervals",
+        "description": "How often to ask Mist for each kind of data, in seconds (minimum 60). Shorter intervals use more of the token's 5,000 calls/hour.",
+        "data": {
+          "interval_sites": "Sites (names)",
+          "interval_devices": "Devices and their state",
+          "interval_alarms": "Alarms and Marvis actions",
+          "interval_wired": "Wired client counts",
+          "interval_sle": "SLEs"
+        }
+      }
+    }
+  }
+}

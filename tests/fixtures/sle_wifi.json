@@ -1,0 +1,7 @@
+{
+  "start": 1765791400, "end": 1765795000, "interval": 3600, "limit": 100, "page": 1, "total": 2,
+  "results": [
+    {"site_id": "00000000-0000-0000-0000-000000000011", "num_aps": 1, "num_clients": 5, "time-to-connect": 0.9791666666666666, "successful-connect": 0.9535864983932881, "coverage": 0.812181632387686, "roaming": 1, "throughput": 1, "capacity": 0.9802900770150502, "ap-health": 0.6735632316819553, "ap-availability": 1, "new-metric": 0.5},
+    {"site_id": "00000000-0000-0000-0000-000000000012", "num_aps": 1, "num_clients": 0, "time-to-connect": 1, "successful-connect": 1, "coverage": null, "roaming": null, "throughput": 1, "capacity": 1, "ap-health": 1, "ap-availability": 1}
+  ]
+}
