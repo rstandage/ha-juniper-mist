@@ -70,6 +70,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: MistConfigEntry) -> bool
         sle=_make(SleCoordinator, "sle"),
     )
 
+    data.alarms.sites = data.sites
+
     # Sites and devices are the backbone: without them there's nothing to
     # hang entities on, so setup retries until they load.
     await data.sites.async_config_entry_first_refresh()

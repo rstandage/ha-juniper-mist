@@ -20,7 +20,8 @@ from .api import (
     MistForbiddenError,
     MistRateLimitError,
 )
-from .const import DOMAIN
+from .const import DOMAIN, EVENT_ALARM
+from .events import diff_alarms, event_data
 from .models import (
     Alarm,
     MistDevice,
@@ -116,8 +117,27 @@ class DevicesCoordinator(MistCoordinator[dict[str, MistDevice]]):
 
 
 class AlarmsCoordinator(MistCoordinator[dict[str, Alarm]]):
+    """Alarms (incl. Marvis actions); fires juniper_mist_alarm on open/resolve."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # Last successful poll. None until the first success, so startup (and
+        # recovery after alarms never loaded) sets a baseline without events.
+        self._baseline: dict[str, Alarm] | None = None
+        self.sites: SitesCoordinator | None = None
+
     async def _fetch(self) -> dict[str, Alarm]:
         return parse_alarms(await self.client.search_alarms(self.org_id))
+
+    async def _async_update_data(self) -> dict[str, Alarm]:
+        current = await super()._async_update_data()  # raises on failure: baseline kept
+        site_names = {sid: s.name for sid, s in ((self.sites.data if self.sites else None) or {}).items()}
+        for action, alarm in diff_alarms(self._baseline, current):
+            self.hass.bus.async_fire(
+                EVENT_ALARM, event_data(action, alarm, site_names.get(alarm.site_id or ""))
+            )
+        self._baseline = current
+        return current
 
 
 class WiredClientsCoordinator(MistCoordinator[dict[str, int]]):
