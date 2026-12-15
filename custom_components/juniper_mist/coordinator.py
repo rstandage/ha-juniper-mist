@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Any
 
@@ -26,6 +26,7 @@ from .models import (
     Alarm,
     MistDevice,
     Site,
+    count_clients_by_ap,
     parse_alarms,
     parse_devices,
     parse_sites,
@@ -114,7 +115,27 @@ class DevicesCoordinator(MistCoordinator[dict[str, MistDevice]]):
     async def _fetch(self) -> dict[str, MistDevice]:
         stats = await self.client.get_device_stats(self.org_id)
         inventory = await self.client.get_inventory(self.org_id)
-        return parse_devices(stats, inventory)
+        devices = parse_devices(stats, inventory)
+
+        # Client counts: one call per site with a connected AP.
+        ap_sites = sorted(
+            {d.site_id for d in devices.values() if d.type == "ap" and d.connected and d.site_id}
+        )
+        counts: dict[str, int] = {}
+        counted: set[str] = set()
+        for site_id in ap_sites:
+            try:
+                rows = await self.client.get_site_wireless_clients(site_id)
+            except MistForbiddenError as err:
+                _LOGGER.debug("No access to wireless clients at a site: %s", err)
+                continue
+            counts.update(count_clients_by_ap(rows))
+            counted.add(site_id)
+        for mac, dev in devices.items():
+            if dev.type == "ap":
+                known = dev.connected and dev.site_id in counted
+                devices[mac] = replace(dev, num_clients=counts.get(mac, 0) if known else None)
+        return devices
 
 
 class AlarmsCoordinator(MistCoordinator[dict[str, Alarm]]):

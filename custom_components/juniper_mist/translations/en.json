@@ -94,7 +94,13 @@
       "sle_ap_availability": {
         "name": "Wi-Fi AP availability"
       },
+      "sle_ap_redundancy": {
+        "name": "Wi-Fi AP redundancy"
+      },
       "sle_switch_health": {
+        "name": "Wired switch health"
+      },
+      "sle_switch_health_v2": {
         "name": "Wired switch health"
       },
       "sle_switch_throughput": {

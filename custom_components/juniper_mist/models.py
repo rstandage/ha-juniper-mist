@@ -26,8 +26,9 @@ SLE_METRICS: dict[str, tuple[str, ...]] = {
         "capacity",
         "ap-health",
         "ap-availability",
+        "ap-redundancy",
     ),
-    "wired": ("switch-health", "switch-throughput", "switch-bandwidth"),
+    "wired": ("switch-health", "switch-health-v2", "switch-throughput", "switch-bandwidth"),
     "wan": ("gateway-health", "wan-link-health", "application_health"),
 }
 
@@ -176,9 +177,13 @@ def parse_alarms(raw: list[dict[str, Any]]) -> dict[str, Alarm]:
         if not a.get("id"):
             continue
         status = a.get("status")
-        if status not in ("open", "resolved"):
-            # Only Marvis actions carry an explicit status. For other groups an
-            # alarm stops being active once Mist resolves it or an admin acks it.
+        if status is not None:
+            # Marvis actions carry a status: open, resolved, validated (fixed and
+            # confirmed). Only "open" is active.
+            status = "open" if status == "open" else "resolved"
+        else:
+            # Other groups carry no status; an alarm stops being active once
+            # Mist resolves it or an admin acks it.
             status = "resolved" if a.get("resolved_time") or a.get("acked") else "open"
         devices: list[str] = []
         for key in ("aps", "switches", "gateways", "hostnames"):
@@ -197,6 +202,15 @@ def parse_alarms(raw: list[dict[str, Any]]) -> dict[str, Alarm]:
             devices=devices,
         )
     return alarms
+
+
+def count_clients_by_ap(clients: list[dict[str, Any]]) -> dict[str, int]:
+    """AP MAC -> wireless clients connected to it, from a site's client list."""
+    counts: dict[str, int] = {}
+    for c in clients:
+        if ap := c.get("ap_mac"):
+            counts[ap] = counts.get(ap, 0) + 1
+    return counts
 
 
 def parse_wired_counts(raw: list[dict[str, Any]]) -> dict[str, int]:

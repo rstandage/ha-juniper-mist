@@ -80,7 +80,7 @@ are rejected: the integration reads org-level endpoints.
 | Wired switch health, switch throughput, switch bandwidth | % over the last hour; sites with Mist switches |
 | WAN gateway health, link health, application health | % over the last hour; sites with Mist gateways |
 | SLE *other* | Any new SLE metric Mist adds appears automatically |
-| Wireless clients | Sum of the site's APs' current client counts |
+| Wireless clients | Wireless clients connected to the site's APs right now |
 | Wired clients | Wired clients Mist saw in the last 10 minutes |
 | Active alerts | Active alarms other than Marvis actions (see below). The `alerts` attribute lists the newest 20 (type, severity, group, devices, timestamp). |
 | Marvis actions | Open Marvis actions. The `actions` attribute lists the newest 20. |
@@ -149,13 +149,15 @@ SLE query never makes your APs show unavailable):
 
 | Data | Default | Calls/hour |
 |---|---|---|
-| Devices and their state (stats + inventory, and per-AP client counts) | 90 s | 80 |
+| Devices and their state (stats + inventory) | 90 s | 80 |
+| Wireless clients per AP (one call per site with a connected AP) | 90 s | 40 per site |
 | Alarms and Marvis actions | 90 s | 40 |
 | Wired client counts | 5 min | 12 |
 | SLEs (Wi-Fi, wired, WAN) | 15 min | 12 |
 | Site names | 60 min | 1 |
 
-That's about 145 calls an hour, plus an extra call per 100 devices or alarms.
+For a home with APs at one site that's about 185 calls an hour, plus 40 per
+extra site with APs and an extra call per 100 devices or alarms.
 Mist allows 5,000 per token per hour. Change any interval (minimum 60 s) under
 the integration's **Configure** button.
 

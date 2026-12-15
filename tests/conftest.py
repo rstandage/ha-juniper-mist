@@ -55,6 +55,11 @@ def mock_client() -> Generator[AsyncMock]:
         client.get_sites.return_value = load_fixture("sites")
         client.get_device_stats.return_value = all_devices()
         client.get_inventory.return_value = load_fixture("inventory")
+
+        async def _site_clients(site_id: str) -> list[dict]:
+            return load_fixture("site_clients_1") if site_id == SITE_1 else []
+
+        client.get_site_wireless_clients.side_effect = _site_clients
         client.search_alarms.return_value = all_alarms()
         client.count_wired_clients_by_site.return_value = load_fixture("wired_count")["results"]
 

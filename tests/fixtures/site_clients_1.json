@@ -1,0 +1,38 @@
+[
+  {
+    "mac": "aabbccdd0000",
+    "ap_mac": "aabbcc000001",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "ssid": "Test"
+  },
+  {
+    "mac": "aabbccdd0001",
+    "ap_mac": "aabbcc000001",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "ssid": "Test"
+  },
+  {
+    "mac": "aabbccdd0002",
+    "ap_mac": "aabbcc000001",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "ssid": "Test"
+  },
+  {
+    "mac": "aabbccdd0003",
+    "ap_mac": "aabbcc000001",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "ssid": "Test"
+  },
+  {
+    "mac": "aabbccdd0004",
+    "ap_mac": "aabbcc000001",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "ssid": "Test"
+  },
+  {
+    "mac": "aabbccdd0099",
+    "ap_mac": "aabbcc0000ff",
+    "site_id": "00000000-0000-0000-0000-000000000011",
+    "ssid": "Test"
+  }
+]

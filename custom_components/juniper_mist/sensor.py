@@ -181,9 +181,10 @@ class MistWirelessClientsSensor(MistSiteSensor[DevicesCoordinator]):
             for d in (self.coordinator.data or {}).values()
             if d.type == "ap" and d.site_id == self._site_id
         ]
-        if not aps:
+        known = [d.num_clients for d in aps if d.num_clients is not None]
+        if not known:
             return None
-        return sum(d.num_clients or 0 for d in aps)
+        return sum(known)
 
 
 class MistWiredClientsSensor(MistSiteSensor[WiredClientsCoordinator]):

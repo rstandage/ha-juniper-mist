@@ -14,6 +14,9 @@ import aiohttp
 from yarl import URL
 
 PAGE_LIMIT = 100
+# /sites/{id}/stats/clients has no paging: one call, sized well past a home or
+# small office.
+CLIENT_LIMIT = 1000
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 SleType = Literal["wifi", "wired", "wan"]
@@ -120,6 +123,17 @@ class MistClient:
         """
         return await self._paged(
             f"/api/v1/orgs/{org_id}/inventory", {"type": "ap,switch,gateway"}
+        )
+
+    async def get_site_wireless_clients(self, site_id: str) -> list[dict[str, Any]]:
+        """Return the wireless clients connected to a site right now.
+
+        Org-level device stats carry no per-AP client count, and the site-level
+        `num_clients` disagrees with the client list, so counts come from here.
+        """
+        return list(
+            await self._get(f"/api/v1/sites/{site_id}/stats/clients", {"limit": CLIENT_LIMIT})
+            or []
         )
 
     async def search_alarms(self, org_id: str) -> list[dict[str, Any]]:

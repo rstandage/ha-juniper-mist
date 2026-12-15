@@ -208,3 +208,16 @@ async def test_inventory_query_and_paging(
     assert len(devices) == 4
     method, url, _data, _headers = aioclient_mock.mock_calls[0]
     assert url.query["type"] == "ap,switch,gateway"
+
+
+async def test_site_wireless_clients_query(
+    client: MistClient, aioclient_mock: AiohttpClientMocker
+) -> None:
+    site = "00000000-0000-0000-0000-000000000011"
+    aioclient_mock.get(
+        f"{BASE}/api/v1/sites/{site}/stats/clients?limit=1000",
+        json=load_fixture("site_clients_1"),
+    )
+    rows = await client.get_site_wireless_clients(site)
+    assert len(rows) == 6
+    assert aioclient_mock.call_count == 1  # no paging on this endpoint

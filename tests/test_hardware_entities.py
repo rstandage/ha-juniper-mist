@@ -7,6 +7,7 @@ import copy
 import pytest
 from unittest.mock import AsyncMock
 
+from custom_components.juniper_mist.api import MistForbiddenError
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -101,7 +102,6 @@ async def test_missing_fields_are_unknown(
     await setup_integration(hass, config_entry)
     await _enable_last_seen(hass, config_entry)
     assert hass.states.get(_entity_id(hass, "sensor", "aabbcc000004_last_seen")).state == STATE_UNKNOWN
-    assert hass.states.get(_entity_id(hass, "sensor", "aabbcc000004_clients")).state == STATE_UNKNOWN
 
 
 async def test_device_info_fields(
@@ -272,3 +272,37 @@ async def test_no_via_device_deprecation_warning(
     await setup_integration(hass, config_entry)
     assert "via_device" not in caplog.text
     assert _hw(hass, "aabbcc000001").via_device_id == _site(hass, SITE_1).id
+
+
+async def test_ap_clients_come_from_the_site_client_list(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    await setup_integration(hass, config_entry)
+    # Connected AP with nobody on it: 0, not unknown.
+    assert hass.states.get(_entity_id(hass, "sensor", "aabbcc000004_clients")).state == "0"
+    called = sorted(c.args[0] for c in mock_client.get_site_wireless_clients.call_args_list)
+    assert called == [SITE_1, SITE_2]  # one call per site with a connected AP
+
+
+async def test_disconnected_ap_clients_unknown_and_site_skipped(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    stats = all_devices()
+    for d in stats:
+        if d["mac"] == "aabbcc000004":
+            d["status"] = "disconnected"
+    mock_client.get_device_stats.return_value = stats
+    await setup_integration(hass, config_entry)
+    assert hass.states.get(_entity_id(hass, "sensor", "aabbcc000004_clients")).state == STATE_UNKNOWN
+    called = [c.args[0] for c in mock_client.get_site_wireless_clients.call_args_list]
+    assert SITE_2 not in called
+
+
+async def test_forbidden_client_list_leaves_counts_unknown(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    mock_client.get_site_wireless_clients.side_effect = MistForbiddenError("no")
+    await setup_integration(hass, config_entry)
+    assert hass.states.get(_entity_id(hass, "sensor", "aabbcc000001_clients")).state == STATE_UNKNOWN
+    ap = _entity_id(hass, "binary_sensor", "aabbcc000001_connectivity")
+    assert hass.states.get(ap).state == STATE_ON  # the rest of the device data still loads

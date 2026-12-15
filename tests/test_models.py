@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from custom_components.juniper_mist.models import (
+    count_clients_by_ap,
     SLE_METRICS,
     OrgAccess,
     is_write_capable,
@@ -88,7 +89,7 @@ def test_parse_devices_fields() -> None:
     assert ap.version == "0.14.29000"
     assert ap.site_id == S1
     assert ap.connected is True
-    assert ap.num_clients == 5
+    assert ap.num_clients is None  # org stats carry no client count
     assert ap.last_seen == datetime.fromtimestamp(1765790000, tz=UTC)
     gw = parse_devices(_all_devices())["aabbcc000003"]
     assert gw.connected is False
@@ -147,8 +148,9 @@ def test_sle_metrics_constant() -> None:
         "capacity",
         "ap-health",
         "ap-availability",
+        "ap-redundancy",
     )
-    assert SLE_METRICS["wired"] == ("switch-health", "switch-throughput", "switch-bandwidth")
+    assert SLE_METRICS["wired"] == ("switch-health", "switch-health-v2", "switch-throughput", "switch-bandwidth")
     assert SLE_METRICS["wan"] == ("gateway-health", "wan-link-health", "application_health")
 
 
@@ -193,7 +195,7 @@ def test_parse_devices_inventory_keeps_devices_missing_from_stats() -> None:
     assert ap2.num_clients is None
     assert ap2.last_seen is None
     # stats still win where present
-    assert devices["aabbcc000001"].num_clients == 5
+    assert devices["aabbcc000001"].last_seen is not None
     assert devices["aabbcc000001"].version == "0.14.29000"
 
 
@@ -202,3 +204,21 @@ def test_parse_devices_inventory_drops_unassigned() -> None:
         {"mac": "aabbcc000009", "type": "ap", "model": "AP45", "site_id": None, "connected": False}
     ]
     assert "aabbcc000009" not in parse_devices([], inventory)
+
+
+def test_count_clients_by_ap() -> None:
+    counts = count_clients_by_ap(load_fixture("site_clients_1") + [{"mac": "x"}])
+    assert counts == {"aabbcc000001": 5, "aabbcc0000ff": 1}
+
+
+def test_parse_alarms_any_explicit_status_but_open_is_not_active() -> None:
+    alarms = parse_alarms(
+        [
+            {"id": "m1", "group": "marvis", "type": "authentication_failure", "status": "validated"},
+            {"id": "m2", "group": "marvis", "type": "bad_cable", "status": "open"},
+            {"id": "m3", "group": "marvis", "type": "bad_cable", "status": "resolved"},
+        ]
+    )
+    assert alarms["m1"].status == "resolved"
+    assert alarms["m2"].status == "open"
+    assert alarms["m3"].status == "resolved"

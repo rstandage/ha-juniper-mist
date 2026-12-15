@@ -97,7 +97,7 @@ async def test_wireless_clients_sum_and_none(
     mock_client.get_sites.return_value = sites
     await setup_integration(hass, config_entry)
     assert _state(hass, SITE_1, "wireless_clients").state == "5"
-    assert _state(hass, SITE_2, "wireless_clients").state == "0"  # AP without a count
+    assert _state(hass, SITE_2, "wireless_clients").state == "0"  # connected AP, nobody on it
     assert _state(hass, SITE_3, "wireless_clients").state == STATE_UNKNOWN  # no APs
 
 
@@ -240,3 +240,31 @@ async def test_site_returning_gets_its_sensors_back(
     await hass.async_block_till_done()
     assert _state(hass, SITE_2, "wired_clients").state == "0"
     assert _state(hass, SITE_2, "sle_time-to-connect") is not None
+
+
+async def test_wireless_clients_unknown_when_client_list_forbidden(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    from custom_components.juniper_mist.api import MistForbiddenError
+
+    mock_client.get_site_wireless_clients.side_effect = MistForbiddenError("no")
+    await setup_integration(hass, config_entry)
+    assert _state(hass, SITE_1, "wireless_clients").state == STATE_UNKNOWN
+
+
+async def test_newer_sle_metric_names(
+    hass: HomeAssistant, mock_client: AsyncMock, config_entry: MockConfigEntry
+) -> None:
+    async def _sle(org_id: str, sle: str) -> list[dict]:
+        if sle == "wifi":
+            return [{"site_id": SITE_1, "ap-redundancy": 0.75}]
+        if sle == "wired":
+            return [{"site_id": SITE_1, "switch-health-v2": 1.0}]
+        return []
+
+    mock_client.get_sites_sle.side_effect = _sle
+    await setup_integration(hass, config_entry)
+    red = _state(hass, SITE_1, "sle_ap-redundancy")
+    assert red.attributes["friendly_name"] == "Test Site 1 Wi-Fi AP redundancy"
+    sw = _state(hass, SITE_1, "sle_switch-health-v2")
+    assert sw.attributes["friendly_name"] == "Test Site 1 Wired switch health"
