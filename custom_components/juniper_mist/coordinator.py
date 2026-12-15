@@ -1,0 +1,161 @@
+"""One DataUpdateCoordinator per Mist data set, each on its own interval."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from .api import (
+    MistAuthError,
+    MistClient,
+    MistError,
+    MistForbiddenError,
+    MistRateLimitError,
+)
+from .const import DOMAIN
+from .models import (
+    Alarm,
+    MistDevice,
+    Site,
+    parse_alarms,
+    parse_devices,
+    parse_sites,
+    parse_sle,
+    parse_wired_counts,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+DATA_SET_LABELS: dict[str, str] = {
+    "sites": "sites",
+    "devices": "device stats",
+    "alarms": "alarms",
+    "wired": "wired clients",
+    "sle": "SLE insights",
+}
+
+SLE_TYPES = ("wifi", "wired", "wan")
+
+
+class MistCoordinator[T](DataUpdateCoordinator[T]):
+    """Shared error handling: each data set fails on its own."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        client: MistClient,
+        org_id: str,
+        key: str,
+        interval: timedelta,
+    ) -> None:
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN} {key}",
+            update_interval=interval,
+            always_update=False,
+        )
+        self.client = client
+        self.org_id = org_id
+        self.key = key
+
+    @property
+    def _forbidden_issue_id(self) -> str:
+        return f"forbidden_{self.key}_{self.config_entry.entry_id}"
+
+    async def _fetch(self) -> T:
+        raise NotImplementedError
+
+    async def _async_update_data(self) -> T:
+        try:
+            data = await self._fetch()
+        except MistAuthError as err:
+            raise ConfigEntryAuthFailed("Mist rejected the API token") from err
+        except MistForbiddenError as err:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                self._forbidden_issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="forbidden",
+                translation_placeholders={
+                    "data_set": DATA_SET_LABELS.get(self.key, self.key),
+                    "org": self.config_entry.title,
+                },
+            )
+            raise UpdateFailed(f"Mist denied access to {self.key}") from err
+        except MistRateLimitError as err:
+            raise UpdateFailed(
+                f"Mist rate limit hit fetching {self.key}", retry_after=err.retry_after
+            ) from err
+        except MistError as err:
+            raise UpdateFailed(f"Error fetching {self.key} from Mist: {err}") from err
+        ir.async_delete_issue(self.hass, DOMAIN, self._forbidden_issue_id)
+        return data
+
+
+class SitesCoordinator(MistCoordinator[dict[str, Site]]):
+    async def _fetch(self) -> dict[str, Site]:
+        return parse_sites(await self.client.get_sites(self.org_id))
+
+
+class DevicesCoordinator(MistCoordinator[dict[str, MistDevice]]):
+    async def _fetch(self) -> dict[str, MistDevice]:
+        return parse_devices(await self.client.get_device_stats(self.org_id))
+
+
+class AlarmsCoordinator(MistCoordinator[dict[str, Alarm]]):
+    async def _fetch(self) -> dict[str, Alarm]:
+        return parse_alarms(await self.client.search_alarms(self.org_id))
+
+
+class WiredClientsCoordinator(MistCoordinator[dict[str, int]]):
+    async def _fetch(self) -> dict[str, int]:
+        return parse_wired_counts(await self.client.count_wired_clients_by_site(self.org_id))
+
+
+class SleCoordinator(MistCoordinator[dict[str, dict[str, float | None]]]):
+    """Fetches Wi-Fi, wired and WAN SLEs; one forbidden family doesn't sink the rest."""
+
+    async def _fetch(self) -> dict[str, dict[str, float | None]]:
+        merged: dict[str, dict[str, float | None]] = {}
+        forbidden: list[MistForbiddenError] = []
+        for sle in SLE_TYPES:
+            try:
+                rows: list[dict[str, Any]] = await self.client.get_sites_sle(self.org_id, sle)
+            except MistForbiddenError as err:
+                _LOGGER.debug("No access to %s SLE for this org: %s", sle, err)
+                forbidden.append(err)
+                continue
+            for site_id, metrics in parse_sle(rows, sle).items():
+                merged.setdefault(site_id, {}).update(metrics)
+        if len(forbidden) == len(SLE_TYPES):
+            raise forbidden[0]
+        return merged
+
+
+@dataclass
+class MistRuntimeData:
+    """Everything a loaded config entry holds."""
+
+    client: MistClient
+    org_id: str
+    sites: SitesCoordinator
+    devices: DevicesCoordinator
+    alarms: AlarmsCoordinator
+    wired: WiredClientsCoordinator
+    sle: SleCoordinator
+
+
+type MistConfigEntry = ConfigEntry[MistRuntimeData]
