@@ -187,3 +187,11 @@ def test_client_has_no_write_methods() -> None:
     source = inspect.getsource(api).lower()
     for verb in (".post(", ".put(", ".delete(", ".patch(", '"post"', '"put"', '"delete"', '"patch"'):
         assert verb not in source
+
+
+def test_error_messages_mask_ids() -> None:
+    path = "/api/v1/orgs/00000000-0000-0000-0000-000000000001/stats/devices"
+    for status in (403, 500):
+        err = MistClient.error_for_status(status, path)
+        assert "00000000-0000" not in str(err)
+        assert "/api/v1/orgs/<id>/stats/devices" in str(err)

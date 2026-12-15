@@ -7,6 +7,7 @@ own PyPI package later. It only ever issues GET requests.
 from __future__ import annotations
 
 import asyncio
+import re
 from typing import Any, Literal
 
 import aiohttp
@@ -16,6 +17,13 @@ PAGE_LIMIT = 100
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 SleType = Literal["wifi", "wired", "wan"]
+
+_UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def _mask(path: str) -> str:
+    """Drop ids and the query from a path so errors and logs carry no identifiers."""
+    return _UUID.sub("<id>", path.split("?", 1)[0])
 
 
 class MistError(Exception):
@@ -59,17 +67,23 @@ class MistClient:
             async with self._session.get(
                 url, headers=self._headers, timeout=REQUEST_TIMEOUT
             ) as resp:
-                if resp.status == 401:
-                    raise MistAuthError("Mist rejected the API token")
-                if resp.status == 403:
-                    raise MistForbiddenError(f"Mist denied access to {path}")
                 if resp.status == 429:
                     raise MistRateLimitError(_retry_after(resp.headers.get("Retry-After")))
                 if resp.status >= 400:
-                    raise MistConnectionError(f"Mist returned HTTP {resp.status} for {path}")
+                    raise self.error_for_status(resp.status, path)
                 return await resp.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError, asyncio.TimeoutError) as err:
-            raise MistConnectionError(f"Error talking to Mist: {err!r}") from err
+            raise MistConnectionError(f"Error talking to Mist: {type(err).__name__}") from err
+
+    @staticmethod
+    def error_for_status(status: int, path: str) -> MistError:
+        """The exception for an HTTP error status; the message carries no ids."""
+        where = _mask(path)
+        if status == 401:
+            return MistAuthError("Mist rejected the API token")
+        if status == 403:
+            return MistForbiddenError(f"Mist denied access to {where}")
+        return MistConnectionError(f"Mist returned HTTP {status} for {where}")
 
     async def _paged(
         self, path: str, params: dict[str, Any], results_key: str | None = None
